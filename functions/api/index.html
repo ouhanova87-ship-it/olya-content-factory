@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7edf1">
+<title>Olya Content Factory v0.34</title>
+<style>
+:root{--ink:#302831;--muted:#796d76;--pink:#f4e5ec;--rose:#b97998;--green:#dcebdc;--line:#eadde4;--paper:#fffdfd;--purple:#e9e3f4;--terracotta:#c77e69;--sage:#a8bfa8}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#fbf4f7,#f6f4fa 55%,#f4faf3);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+main{max-width:900px;margin:auto;padding:22px 15px 50px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.brand{font-size:22px;font-weight:800;letter-spacing:-.5px}.version{font-size:12px;color:var(--muted);background:#fff;padding:6px 10px;border-radius:20px;border:1px solid var(--line)}
+h2{font-size:17px;margin:0 0 12px}p{margin:5px 0;color:var(--muted)}.card{background:rgba(255,253,253,.94);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 10px 28px #6543570d}.card h2{letter-spacing:-.25px}.head{padding:8px 2px 4px}.brand{letter-spacing:-.7px}.result{box-shadow:0 5px 18px #65435709}.pill{background:#f4e5ec}.out{box-shadow:0 5px 18px #6543570a}
+.upload{display:block;border:1.5px dashed #c99eb3;background:#fff8fb;border-radius:14px;padding:22px;text-align:center;cursor:pointer}.upload strong{display:block;font-size:16px}.upload small{color:var(--muted)}
+input,select,button{font:inherit}input[type=file]{display:none}input[type=number],select{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px;background:#fff;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}.field small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}button{border:0;border-radius:12px;padding:12px 16px;background:var(--rose);color:#fff;font-weight:700;cursor:pointer}button.secondary{background:#f2e9ee;color:#594451}button:disabled{opacity:.45;cursor:not-allowed}
+.list{display:grid;gap:8px;margin-top:12px}.file{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:9px;background:#fff}.thumb{width:64px;height:54px;border-radius:8px;object-fit:cover;background:#eee}.meta{min-width:0;flex:1}.meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.meta small{color:var(--muted)}.remove{background:#f7edf1;color:#704c60;padding:7px 10px}
+.note{font-size:12px;background:#f7f2fa;border-radius:11px;padding:10px;color:#66566c;margin-top:10px}.progress{height:9px;background:#eee5eb;border-radius:20px;overflow:hidden;margin:10px 0}.bar{height:100%;width:0;background:linear-gradient(90deg,#bb829e,#9c9ac6);transition:width .2s}
+.outputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.out{border:1px solid var(--line);border-radius:12px;padding:9px;background:#fff}.out video{width:100%;aspect-ratio:9/16;object-fit:contain;background:#211d20;border-radius:8px}.out a{display:block;text-align:center;margin-top:7px;color:#87516d;font-weight:700;text-decoration:none}
+.status{font-size:13px;color:var(--muted);white-space:pre-wrap}.check{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin-top:10px}
+@media(max-width:560px){main{padding:16px 11px 35px}.grid{grid-template-columns:1fr 1fr}.card{padding:14px}.brand{font-size:19px}.outputs{grid-template-columns:1fr 1fr}}
+
+.content-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px;background:#fff;color:var(--ink);font:inherit}
+textarea{min-height:76px;resize:vertical}
+.result{border:1px solid var(--line);border-radius:14px;padding:13px;background:#fff;margin:10px 0}
+.result h3{font-size:15px;margin:0 0 8px}
+.result label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
+.result textarea{min-height:68px}
+.pill{display:inline-block;border-radius:20px;padding:4px 8px;background:#f4edf0;color:#765366;font-size:11px;margin-right:5px}
+.checkline{padding:9px 11px;border-radius:10px;background:#f7f3f5;margin:7px 0;font-size:13px}
+.checkline.warn{background:#fff4df;color:#76531d}
+.checkline.bad{background:#fff0f0;color:#873f3f}
+@media(max-width:560px){.content-grid{grid-template-columns:1fr}}
+
+
+/* v0.31: unified single-action workflow */
+#stockSearch,#legacyTextCheck,#checkResults,#checkText,#runCheck,
+#contentStudio .actions,#clearBeats,#clear,
+#contentStudio>p:first-of-type {display:none!important}
+#contentStudio h2{font-size:20px}
+#storyboard>p,#storyboard>.note{display:none!important}
+#storyboard .content-grid:first-of-type{display:none!important}
+#storyboard h2{font-size:20px}
+#contentStudio .note{display:none!important}
+#textResults{display:grid!important;grid-template-columns:1fr;gap:14px;margin-top:14px}
+#textResults .result{background:linear-gradient(145deg,#fffafd,#fff);border:1px solid #ead8e1;border-radius:18px;padding:16px;box-shadow:0 5px 18px rgba(126,76,100,.07)}
+#textResults .result h3{font-size:17px;margin:0 0 10px;color:#67445a}
+#textResults textarea{width:100%;min-height:76px;border:1px solid #e8d8e0;border-radius:12px;padding:11px;background:#fff;font:inherit;line-height:1.5;color:#3d3038;margin:5px 0 12px;resize:vertical}
+#textResults label{display:block;font-size:13px;font-weight:700;color:#765366;margin-top:5px}
+#textResults .description-label{font-size:14px;color:#9a526f}
+#textResults .desc-help{font-size:12px;color:#85727d;margin:-5px 0 6px}
+#contentStudio .content-grid{margin-top:10px}
+#contentStudio .field small{display:none}
+#contentStudio .field{margin-top:8px}
+#start{width:100%;min-height:58px;font-size:19px;border-radius:16px;background:linear-gradient(135deg,#b85c78,#8c4768);box-shadow:0 8px 22px rgba(140,71,104,.18)}
+#start:disabled{opacity:.65}
+#status{font-size:15px;line-height:1.5}
+#outputs .out{margin-top:14px}
+#outputs .out video{width:100%;border-radius:14px;background:#17131a}
+#downloadAll{width:100%}
+
+</style>
+</head>
+<body><main>
+<header class="head"><div><div class="brand">Olya Content Factory</div><p>Настрой параметры, нажми одну кнопку — получи готовые видео и тексты</p></div><span class="version">Версия v0.34</span></header>
+
+
+<section class="card" id="sourceLibrary">
+<h2>Настройки источников видео</h2>
+<p>Фабрика использует общую гибридную библиотеку: твои видео + автоматически найденные стоки. Режим «Только мои видео» работает без внешних ключей и подключений. Бесплатные стоки — дополнительный необязательный источник.</p>
+<div class="content-grid">
+ <div class="field">
+  <label for="sourceMode">Режим источников</label>
+  <select id="sourceMode">
+   <option value="mixed">Смешанный: мои видео + бесплатные стоки</option>
+   <option value="stock">Только бесплатные стоки</option>
+   <option value="own" selected>Только мои видео</option>
+  </select>
+ </div>
+ <div class="field">
+  <label for="stockProvider">Стоковый источник</label>
+  <select id="stockProvider">
+   <option value="pixabay">Pixabay (текущий адаптер)</option>
+   <option value="pexels" disabled>Pexels (адаптер ещё не подключён)</option>
+  </select>
+ </div>
+</div>
+<div class="note">
+  Стоковый поиск подключается отдельно через бесплатный ключ выбранной библиотеки. Без ключа работают твои видео. В смешанном режиме фабрика комбинирует собственные и найденные стоковые фрагменты.
+</div>
+</section>
+
+<section class="card" id="stockSearch">
+<h2>Поиск бесплатных стоковых видео</h2>
+<p>Ручной поиск остаётся для пополнения библиотеки. При сборке партии фабрика сама ищет стоки под каждый сценарий и добавляет подходящие файлы в общую библиотеку.</p>
+<div class="content-grid">
+ <div class="field"><label for="stockQuery">Что ищем?</label><input id="stockQuery" type="search" maxlength="100" placeholder="Например: woman working on laptop"></div>
+ <div class="field"><label for="stockOrientation">Ориентация</label><select id="stockOrientation"><option value="vertical">Вертикальные</option><option value="horizontal">Горизонтальные</option><option value="all">Любая</option></select></div>
+</div>
+<div class="actions"><button class="primary" id="stockSearchBtn">Найти стоковые видео</button></div>
+<div id="stockStatus" class="note">Сейчас в проекте есть заготовка адаптера Pixabay; Pexels ещё не подключён. Для реального поиска потребуется серверная функция и бесплатный ключ выбранной библиотеки. Собственные видео доступны без ключей.</div>
+<div id="stockResults" class="content-grid"></div>
+</section>
+
+<section class="card">
+<h2>Твои исходные видео</h2>
+<label class="upload" for="files"><strong>＋ Выбрать видео из галереи</strong><small>Можно добавить несколько файлов MP4, MOV или WebM. Обработка выполняется в браузере.</small></label>
+<input id="files" type="file" accept="video/*" multiple>
+<div class="hint" style="margin:8px 0">Добавляй свои видео. Фабрика сможет использовать их вместе с бесплатными стоками, подобранными по теме сценария.</div><div id="fileList" class="list"></div>
+<div class="note">Добавляй сюда свои исходники. В смешанном режиме они будут автоматически комбинироваться с подходящими стоками Сток, если серверный поиск подключён.</div>
+</section>
+
+
+
+<section class="card" id="storyboard">
+<h2>Оформление видео и надписей</h2>
+<p>Фабрика выводит фразы в заданные моменты ролика: хук → основная мысль → развитие → финальная надпись.</p><div class="note"><strong>Правило CTA:</strong> на самом видео не пишем «Подружись со мной», «оставь плюс» или просьбы комментировать. На видео — «Читай описание». Все приглашения и просьбы оставить комментарий размещаются только в описании публикации.</div>
+<div class="note">Каждый блок показывается только в свой временной отрезок. Если сумма секунд больше длительности ролика, фабрика пропорционально подгонит тайминг под выбранную длину. Текст можно оставить пустым — тогда этот блок не появится. Надписи можно анимировать снизу вверх, по словам или мягким появлением.</div>
+<div class="content-grid">
+ <div class="field"><label for="beat1">1. Хук — первые секунды</label><textarea id="beat1" placeholder="Хук о реальной ситуации с удалённой работой">Удалённая работа: как понять, подходит ли тебе такой формат?</textarea><label for="beat1sec">Длительность, сек.</label><input id="beat1sec" type="number" min="1" max="15" value="3"></div>
+ <div class="field"><label for="beat2">2. Основная мысль</label><textarea id="beat2" placeholder="Например: Не обязательно знать всё с самого начала">Не обязательно знать всё с самого начала</textarea><label for="beat2sec">Длительность, сек.</label><input id="beat2sec" type="number" min="1" max="15" value="3"></div>
+ <div class="field"><label for="beat3">3. Развитие / польза / история</label><textarea id="beat3" placeholder="Например: Можно изучить несколько направлений и выбрать своё">Сначала изучи варианты и выбери то, что тебе ближе</textarea><label for="beat3sec">Длительность, сек.</label><input id="beat3sec" type="number" min="1" max="15" value="3"></div>
+ <div class="field"><label for="beat4">4. Финальная надпись на видео</label><textarea id="beat4" placeholder="Например: Читай описание">Читай описание</textarea><label for="beat4sec">Длительность, сек.</label><input id="beat4sec" type="number" min="1" max="15" value="3"></div>
+</div>
+<div class="content-grid" style="margin-top:10px">
+ <div class="field"><label for="overlayPosition">Расположение надписи</label><select id="overlayPosition"><option value="center">По центру</option><option value="top">Выше центра</option><option value="bottom">Ниже центра</option></select></div>
+ <div class="field"><label for="overlayStyle">Стиль надписи</label><select id="overlayStyle"><option value="cream">Молочный фон + тёмный текст</option><option value="dark">Тёмный фон + светлый текст</option><option value="plain">Без плашки, с тенью</option></select></div>
+ <div class="field"><label for="visualPreset">Готовая цветовая подборка</label><select id="visualPreset">
+  <option value="creamTerracotta" selected>Cream &amp; Terracotta — молочный, терракота, шоколад</option>
+  <option value="mochaIvory">Mocha &amp; Ivory — мокко и айвори</option>
+  <option value="sageCream">Sage &amp; Cream — шалфей и сливочный</option>
+  <option value="burgundyBlush">Burgundy &amp; Blush — бордо и пудровый</option>
+  <option value="lavenderCocoa">Lavender &amp; Cocoa — лаванда и какао</option>
+  <option value="darkCreator">Dark Creator — графит, шоколад, белый и оранжевый</option>
+ </select></div>
+ <div class="field"><label for="overlayFont">Шрифт надписи</label><select id="overlayFont">
+  <option value="Manrope">Manrope / современный</option>
+  <option value="Montserrat">Montserrat / геометричный</option>
+  <option value="Inter">Inter / лаконичный</option>
+  <option value="Oswald">Oswald / выразительный</option>
+  <option value="Playfair Display">Playfair Display / редакционный</option>
+  <option value="DM Sans">DM Sans / мягкий современный</option>
+  <option value="Cormorant Garamond">Cormorant Garamond / элегантный</option>
+  <option value="Unbounded">Unbounded / акцентный</option><option value="Anton">Anton / очень плотный заголовок</option>
+ </select><small>В этой версии используются шрифты, доступные в системе устройства; для одинакового отображения на всех устройствах позже добавим проверенные файлы шрифтов.</small></div>
+ <div class="field"><label for="accentMode">Акцент в субтитрах</label><select id="accentMode"><option value="first" selected>Первое слово — акцентным цветом</option><option value="none">Без цветового акцента</option></select></div>
+ <div class="field"><label for="textAnimation">Анимация надписей</label><select id="textAnimation">
+  <option value="slideUp" selected>Плавно снизу вверх</option>
+  <option value="word">Слова появляются по очереди</option>
+  <option value="fade">Мягкое появление и исчезновение</option>
+  <option value="none">Без анимации</option>
+ </select><small>Для аккуратного фирменного оформления: лёгкое движение, без резких прыжков и мигания.</small></div>
+ <div class="field"><label for="textAnimationSpeed">Скорость появления</label><select id="textAnimationSpeed">
+  <option value="quick" selected>Быстро — для Reels</option>
+  <option value="balanced">Спокойно</option>
+  <option value="gentle">Очень мягко</option>
+ </select></div>
+ <div class="field"><label for="overlaySize">Размер текста</label><input id="overlaySize" type="range" min="3" max="8" value="5" step="1"></div>
+ <div class="field"><label for="overlayWeight">Начертание</label><select id="overlayWeight"><option value="600">Полужирный</option><option value="700" selected>Жирный</option><option value="800">Очень жирный</option></select></div>
+
+</div>
+<div class="actions"><button class="secondary" id="clearBeats">Очистить все надписи</button></div>
+<div class="note" id="beatSummary">Тайминг: 12 секунд. Фразы будут появляться последовательно.</div>
+</section>
+
+<section class="card" id="contentStudio">
+<h2>Контент-план и публикации</h2>
+<p>Фабрика сама собирает партию: охватные темы о жизни, материнстве, времени, деньгах, отношениях, самооценке и других ситуациях женской аудитории + отдельные продающие ролики об удалённой работе и онлайн-обучении. Для каждого ролика создаются свой заголовок, хук, последовательные надписи, описание и CTA. Темы внутри партии не повторяются. Базовый движок использует редакторскую библиотеку; это не подключённый облачный ИИ.</p>
+<div class="content-grid">
+  <div class="field"><label for="topic">Тема ролика</label><small>Охватные темы разнообразные и жизненные; продающая линия посвящена удалённой работе и онлайн-обучению.</small><input id="topic" type="text" value="Жизненные темы аудитории + удалённая работа в продающих роликах" placeholder="Удалённая работа и обучение онлайн"></div>
+  <div class="field"><label for="goal">Задача контента</label><select id="goal"><option value="reach">Только охваты</option><option value="sales">Только продажи</option><option value="mixed" selected>Смешанная партия — охваты + продажи</option></select></div>
+  <div class="field"><label for="hookStyle">Тип хука</label><select id="hookStyle"><option value="auto">Разные варианты</option><option value="pain">Боль / узнаваемая ситуация</option><option value="curiosity">Интрига / неожиданная мысль</option><option value="mistake">Ошибка / заблуждение</option><option value="saveable">Совет / список для сохранения</option><option value="comment">Ситуация для обсуждения</option><option value="objection">Возражение / сомнение</option><option value="howto">Польза / конкретный шаг</option></select></div>
+</div>
+<div class="field" style="margin-top:10px"><label for="audience">Для кого говорим</label><textarea id="audience" placeholder="Женщины 25–45, мамы, те, кто хочет освоить навык и иметь дополнительный доход...">Женщины 25–45 лет, мамы в декрете и работающие женщины, которые ищут удалённую работу, подработку из дома или дополнительный доход.</textarea></div>
+<div class="field" style="margin-top:10px"><label for="offer">Что предлагаем и что получает человек</label><textarea id="offer" placeholder="Например: обучение онлайн-навыкам, уроки, поддержка куратора, доступ к материалам. Укажи только то, что действительно входит в продукт.">Знакомство с возможностями удалённой работы и обучение онлайн в образовательном проекте. Не обещаем трудоустройство или гарантированный доход.</textarea></div>
+<div class="content-grid" style="margin-top:10px">
+  <div class="field"><label for="cta">Призыв к действию в описании публикации</label><select id="cta"><option value="befriend" selected>Подружись + оставь плюсик</option><option value="info">Подружись + покажу информацию</option><option value="question">Подружись + задай вопрос</option><option value="message">Подружись + напиши в личные сообщения</option><option value="save">Сохрани публикацию</option></select></div>
+  <div class="field"><label for="tone">Подача</label><select id="tone"><option value="live">Живо, разговорно, с лёгкой иронией</option><option value="warm">Тепло и поддерживающе</option><option value="bold">Смело и провокационно, но корректно</option></select></div>
+</div>
+<div class="note">Сценарии, описания и монтаж готовятся автоматически при нажатии главной кнопки ниже.</div>
+<div class="note">Правило фабрики: не придумываем отзывы, доходы, статистику, гарантии и чужие истории. Если фактов недостаточно, пишем общий пример или оставляем место для твоего реального опыта.</div>
+<div id="textResults"></div>
+</section>
+
+<section class="card">
+<h2>Проверка текста</h2>
+<p>Проверяет подписи, хуки и описания на типичные рискованные формулировки. Это предварительная редакторская проверка, а не официальный сканер Instagram или TikTok и не гарантия охватов.</p>
+<div class="field"><label for="checkText">Вставь текст публикации целиком</label><textarea id="checkText" placeholder="Вставь сюда хук, текст на видео и подпись к посту..."></textarea></div>
+<div class="actions"><button id="runCheck">Проверить текст</button></div>
+<div id="checkResults" class="status">Проверка пока не запускалась.</div>
+</section>
+
+<section class="card">
+<h2>Настройки видео</h2>
+<div class="grid">
+<div class="field"><label for="count">Сколько роликов собрать</label><select id="count"><option>3</option><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+<div class="field"><label for="clipDuration">Длительность ролика</label><select id="clipDuration"><option>7</option><option selected>12</option><option>15</option><option>20</option></select></div>
+<div class="field"><label for="segment">Длина одного фрагмента</label><select id="segment"><option value="3,5" selected>3–5 секунд</option><option value="5,7">5–7 секунд</option><option value="custom">Своя длительность</option></select></div>
+<div class="field" id="customWrap" hidden><label>Своя длина фрагмента (сек.)</label><input id="customSegment" type="number" min="1" max="20" value="4"></div>
+<div class="field"><label for="mix">Комбинация исходников</label><select id="mix"><option value="mixed" selected>Смешанная: все + случайные 3–4</option><option value="all">Каждый ролик из всех видео</option><option value="subset">Только случайные 3–4 видео</option></select></div>
+<div class="field"><label for="motionMode">Случайное кадрирование и приближение</label><select id="motionMode"><option value="off">Выключено</option><option value="subtle" selected>Лёгкое разнообразие — рекомендовано</option><option value="dynamic">Более заметное разнообразие</option></select><small>Для каждого фрагмента выбирается своё приближение и точка кадра. Не гарантирует уникальность и не заменяет права на исходник.</small></div>
+<div class="field"><label for="mirrorMode">Зеркальное отражение фрагментов</label><select id="mirrorMode"><option value="off">Выключено</option><option value="random" selected>Случайно для части фрагментов</option><option value="half">Примерно половина фрагментов</option><option value="all">Все фрагменты зеркально</option></select><small>Надписи поверх видео останутся обычными, не зеркальными.</small></div>
+<div class="field"><label for="ratio">Формат кадра</label><select id="ratio"><option value="9:16" selected>9:16 — Reels / TikTok</option><option value="1:1">1:1 — квадрат</option><option value="16:9">16:9 — горизонтальный</option></select></div>
+<div class="field"><label for="quality">Разрешение</label><select id="quality"><option value="720" selected>720p — легче для телефона</option><option value="1080">1080p</option></select></div>
+<div class="field"><label>Режим на этом этапе</label><input value="Сборка видеоряда без распознавания лиц" disabled></div>
+</div>
+<div class="note">В смешанном режиме фабрика использует твои исходники и подбирает дополнительные стоковые ролики по теме сценария. Музыку можно будет добавить отдельным аудиофайлом в следующем этапе.</div>
+
+<div class="card" style="margin:14px 0;background:#fff9fc">
+ <h2>Фоновая музыка — по желанию</h2>
+ <label class="check"><input id="musicEnabled" type="checkbox"> Добавить мою музыку в готовые ролики</label>
+ <div id="musicControls" hidden style="margin-top:10px">
+  <label class="upload" for="musicFile"><strong>＋ Выбрать аудиофайл</strong><small>MP3, M4A, AAC, WAV или другой формат, который поддерживает браузер</small></label>
+  <input id="musicFile" type="file" accept="audio/*">
+  <div class="field" style="margin-top:10px"><label for="musicVolume">Громкость музыки: <span id="musicVolumeLabel">20%</span></label><input id="musicVolume" type="range" min="0" max="100" value="20" style="width:100%"></div>
+  <div class="note" id="musicStatus">Музыка будет добавлена в готовый файл. Если выключить функцию, ролик сохранится без музыки — её можно будет выбрать отдельно в Instagram или TikTok.</div>
+ </div>
+ <div id="musicOffNote" class="note">Сейчас ролики собираются без фоновой музыки. Это удобно, если хочешь добавлять популярные звуки прямо в Instagram или TikTok.</div>
+</div>
+<div class="note">Когда все настройки выбраны и видео загружены, нажми одну кнопку. Фабрика сама подготовит сценарии, смонтирует ролики и покажет готовые видео с описаниями ниже.</div><div class="actions"><button id="start">Сгенерировать видео</button></div>
+</section>
+
+<section class="card">
+<h2>Создание видео</h2>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="status" id="status">Настрой параметры и нажми «Сгенерировать видео».</div>
+</section>
+
+<section class="card">
+<h2>Готовые ролики, заголовки и описания</h2><p class="note">Под каждым роликом будет отдельное описание для публикации. Текст появляется уже на этапе подготовки контента, до монтажа, и его можно отредактировать.</p>
+<div class="actions" style="margin:0 0 12px"><button class="secondary" id="downloadAll" disabled>Скачать все видео и тексты ZIP</button></div><div id="outputs" class="outputs"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let sources=[], outputs=[], outputItems=[], busy=false;
+let selectedMusicFile=null;
+$('musicEnabled').addEventListener('change',()=>{
+ $('musicControls').hidden=!$('musicEnabled').checked;
+ $('musicOffNote').hidden=$('musicEnabled').checked;
+ if(!$('musicEnabled').checked)$('musicStatus').textContent='Музыка выключена. Видео будет экспортировано без фонового аудио.';
+});
+$('musicFile').addEventListener('change',e=>{
+ selectedMusicFile=e.target.files?.[0]||null;
+ $('musicStatus').textContent=selectedMusicFile?`Выбрано: ${selectedMusicFile.name}`:'Выбери аудиофайл или отключи музыку.';
+});
+$('musicVolume').addEventListener('input',()=>{$('musicVolumeLabel').textContent=$('musicVolume').value+'%'});
+
+const fileInput=$('files');
+function fmt(s){if(!Number.isFinite(s))return '—';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+function makeVideo(file){return new Promise((resolve,reject)=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;v.playsInline=true;v.src=URL.createObjectURL(file);v.onloadedmetadata=()=>resolve(v);v.onerror=()=>reject(new Error('Не удалось прочитать '+file.name));})}
+function renderList(){ $('fileList').innerHTML='';sources.forEach((s,i)=>{const row=document.createElement('div');row.className='file';const img=document.createElement('video');img.className='thumb';img.muted=true;img.playsInline=true;img.src=s.url;img.currentTime=Math.min(1,Math.max(0,s.duration/3));const meta=document.createElement('div');meta.className='meta';const b=document.createElement('b');b.textContent=s.file.name;const sm=document.createElement('small');sm.textContent=fmt(s.duration)+' · '+(s.file.size/1048576).toFixed(1)+' МБ'+(s.source==='Сток'?' · сток · '+(s.creator||'автор не указан'):' · своё видео');meta.append(b,sm);const rm=document.createElement('button');rm.className='remove';rm.textContent='×';rm.onclick=()=>{URL.revokeObjectURL(s.url);sources.splice(i,1);renderList()};row.append(img,meta,rm);$('fileList').append(row)})}
+fileInput.addEventListener('change',async e=>{const files=[...e.target.files].slice(0,20-sources.length);for(const file of files){try{const v=await makeVideo(file);sources.push({file,url:v.src,duration:v.duration});v.remove()}catch(err){$('status').textContent=err.message}}renderList();fileInput.value=''});
+$('segment').onchange=()=>{$('customWrap').hidden=$('segment').value!=='custom'};
+
+function chooseSources(index){
+ const mode=$('sourceMode')?.value||'mixed';
+ const all=[...sources];
+ let own=all.filter(s=>s.source!=='Сток');
+ let stock=all.filter(s=>s.source==='Сток');
+ if(mode==='own')stock=[];
+ if(mode==='stock')own=[];
+ if(!own.length&&!stock.length)throw new Error(mode==='stock'?'Не удалось получить стоковые видео. Проверь подключение стокового источника.':'Добавь свои видео или подключи поиск стоков.');
+ let arr=[];
+ if(mode==='mixed'&&own.length&&stock.length){
+  const ownPick=own[index%own.length];
+  const stockPick=stock.find(s=>s.matchedIndex===index)||stock[index%stock.length];
+  arr=[ownPick,stockPick];
+  const extras=all.filter(s=>s!==ownPick&&s!==stockPick).sort(()=>Math.random()-.5);
+  arr.push(...extras.slice(0,Math.random()<.5?0:1));
+ } else {
+  arr=(mode==='own'?own:mode==='stock'?stock:all).sort(()=>Math.random()-.5);
+  if(arr.length>4)arr=arr.slice(0,3+Math.floor(Math.random()*2));
+ }
+ return arr.sort(()=>Math.random()-.5);
+}
+const localSegmentCache=new WeakMap();
+async function segmentRange(src,seg,video){
+ const maxStart=Math.max(0,src.duration-seg-.15);
+ if(maxStart<.25)return {start:0,end:Math.min(src.duration,seg)};
+ let cache=localSegmentCache.get(src);if(!cache){cache=new Map();localSegmentCache.set(src,cache)}
+ const key=Math.round(seg*2)/2;if(cache.has(key))return cache.get(key);
+ const original=video.currentTime, candidates=Array.from({length:Math.min(7,Math.max(3,Math.ceil(maxStart/4)))},(_,i)=>maxStart*i/(Math.min(7,Math.max(3,Math.ceil(maxStart/4)))-1));
+ let best={start:candidates[Math.floor(Math.random()*candidates.length)],end:0},bestScore=-1;
+ const canvas=document.createElement('canvas');canvas.width=16;canvas.height=9;const c=canvas.getContext('2d',{willReadFrequently:true});
+ for(const start of candidates){
+  const times=[start+.12,start+seg*.35,start+seg*.68,Math.min(src.duration-.08,start+seg-.12)];
+  let prev=null,score=0,valid=0;
+  try{
+   for(const t of times){
+    await seek(video,Math.max(0,Math.min(src.duration-.05,t)));
+    if(video.readyState<2)continue;
+    c.drawImage(video,0,0,16,9);
+    const d=c.getImageData(0,0,16,9).data;
+    const frame=new Uint8Array(16*9*3);
+    for(let p=0,j=0;p<d.length;p+=4){frame[j++]=d[p];frame[j++]=d[p+1];frame[j++]=d[p+2]}
+    if(prev){let diff=0;for(let k=0;k<frame.length;k+=3)diff+=Math.abs(frame[k]-prev[k])+Math.abs(frame[k+1]-prev[k+1])+Math.abs(frame[k+2]-prev[k+2]);score+=diff/(16*9*3*255)}
+    prev=frame;valid++;
+   }
+   if(valid>=3&&score>bestScore){bestScore=score;best={start,end:Math.min(src.duration,start+seg)}}
+  }catch(e){/* keep searching other candidate windows */}
+ }
+ try{await seek(video,original)}catch(e){}
+ cache.set(key,best);return best;
+}
+function waitEvent(target,event){return new Promise((resolve,reject)=>{const done=()=>{cleanup();resolve()};const fail=()=>{cleanup();reject(new Error('Ошибка чтения видео'))};const cleanup=()=>{target.removeEventListener(event,done);target.removeEventListener('error',fail)};target.addEventListener(event,done,{once:true});target.addEventListener('error',fail,{once:true})})}
+async function seek(v,t){if(Math.abs(v.currentTime-t)<.08)return;const p=waitEvent(v,'seeked');v.currentTime=t;await Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('Тайм-аут перемотки видео')),10000))])}
+function drawCover(ctx,v,w,h,mirror=false,zoom=1,panX=0,panY=0){
+ const vw=v.videoWidth||w,vh=v.videoHeight||h;
+ const base=Math.max(w/vw,h/vh),scale=base*zoom;
+ const sw=w/scale,sh=h/scale;
+ const maxX=Math.max(0,vw-sw),maxY=Math.max(0,vh-sh);
+ const sx=maxX/2+panX*maxX/2,sy=maxY/2+panY*maxY/2;
+ if(mirror){ctx.save();ctx.translate(w,0);ctx.scale(-1,1);ctx.drawImage(v,sx,sy,sw,sh,0,0,w,h);ctx.restore()}
+ else{ctx.drawImage(v,sx,sy,sw,sh,0,0,w,h)}
+}
+
+function getBeats(){
+ const ids=[1,2,3,4], beats=[];
+ const videoCtaPattern=/подружись\s+со\s+мной|черкани\s*[«”"'«]?\+|оставь\s+(?:плюсик|плюс|комментарий|коммент)|напиши\s+(?:комментарий|в\s+комментариях)|пиши\s+(?:плюс|в\s+комментариях)/i;
+ let replacedCta=false;
+ ids.forEach(i=>{
+  let text=$('beat'+i).value.trim();
+  if(text && videoCtaPattern.test(text)){text='Читай описание';$('beat'+i).value=text;replacedCta=true}
+  const sec=Math.max(1,Math.min(15,Number($('beat'+i+'sec').value)||3));
+  if(text)beats.push({text,sec});
+ });
+ if(replacedCta && $('status')) $('status').textContent='На видео не размещаем призывы «Подружись со мной» и просьбы комментировать. Они оставлены для описания; на видео заменены на «Читай описание».';
+ return beats;
+}
+function fitBeats(beats,totalDuration){
+ const sum=beats.reduce((a,b)=>a+b.sec,0);
+ const factor=sum>totalDuration?totalDuration/sum:1;
+ let cursor=0;
+ return beats.map(b=>{const start=cursor;cursor+=b.sec*factor;return {...b,start,end:cursor}});
+}
+function clamp01(x){return Math.max(0,Math.min(1,x))}
+function easeOutCubic(x){x=clamp01(x);return 1-Math.pow(1-x,3)}
+function drawOverlay(ctx,canvas,elapsed,timeline){
+ if(!timeline.length)return;
+ const beat=timeline.find(b=>elapsed>=b.start&&elapsed<b.end);
+ if(!beat)return;
+ const w=canvas.width,h=canvas.height;
+ const maxW=w*.82,pad=w*.045;
+ const fontSize=Math.max(26,Math.round(w*(Number($('overlaySize').value)||5)/100));
+ const fonts={'Manrope':'Manrope,Arial,sans-serif','Montserrat':'Montserrat,Arial,sans-serif','Inter':'Inter,Arial,sans-serif','Oswald':'Oswald,Impact,sans-serif','Playfair Display':'Georgia,serif','DM Sans':'Arial,sans-serif','Cormorant Garamond':'Georgia,serif','Unbounded':'Arial,sans-serif','Anton':'Impact,Arial,sans-serif'};
+ const palettes={
+  creamTerracotta:{bg:'#fff7ef',fg:'#49352e',accent:'#b75f45'},
+  mochaIvory:{bg:'#eee2d4',fg:'#46352c',accent:'#a66d4e'},
+  sageCream:{bg:'#e6eee2',fg:'#344238',accent:'#71886f'},
+  burgundyBlush:{bg:'#6b263d',fg:'#fff4f0',accent:'#e8a5b8'},
+  lavenderCocoa:{bg:'#e9e0f0',fg:'#493b50',accent:'#9676aa'},
+  darkCreator:{bg:'#211710',fg:'#fffaf5',accent:'#ff9d28'}
+ };
+ const palette=palettes[$('visualPreset').value]||palettes.creamTerracotta;
+ const animation=$('textAnimation')?.value||'slideUp';
+ const speed=$('textAnimationSpeed')?.value||'quick';
+ const speedFactor=speed==='quick'?.78:(speed==='gentle'?1.35:1);
+ const local=Math.max(0,elapsed-beat.start);
+ const isHook=beat.start<.01;
+ const enterDuration=(isHook?.22:.32)*speedFactor;
+ const exitDuration=.20*speedFactor;
+ const enter=easeOutCubic(local/enterDuration);
+ const exit=clamp01((beat.end-elapsed)/exitDuration);
+ const blockAlpha=animation==='none'?1:(animation==='fade'?enter:enter)*exit;
+ const rise=animation==='slideUp'||animation==='word'?(1-enter)*h*.018:0;
+
+ // Word wrapping stays consistent while individual words animate.
+ ctx.save();
+ ctx.font=`${$('overlayWeight').value||700} ${fontSize}px "${$('overlayFont').value}", ${fonts[$('overlayFont').value]||'Arial,sans-serif'}`;
+ ctx.textAlign='left';ctx.textBaseline='middle';
+ const words=beat.text.split(/\s+/).filter(Boolean);
+ const lines=[];let line=[];
+ words.forEach(word=>{
+  const candidate=[...line,word].join(' ');
+  if(ctx.measureText(candidate).width>maxW-pad*2&&line.length){lines.push(line);line=[word]}
+  else line.push(word);
+ });
+ if(line.length)lines.push(line);
+ const lineH=fontSize*1.24,boxH=lines.length*lineH+pad*1.2;
+ const lineWidths=lines.map(items=>items.reduce((sum,word,i)=>sum+ctx.measureText(word).width+(i<items.length-1?ctx.measureText(' ').width:0),0));
+ const boxW=Math.min(maxW,Math.max(...lineWidths)+pad*2);
+ let cy=h*.5;
+ const pos=$('overlayPosition').value;
+ if(pos==='top')cy=h*.32;
+ if(pos==='bottom')cy=h*.68;
+ cy=Math.max(boxH/2+h*.13,Math.min(h-boxH/2-h*.13,cy));
+ const x=(w-boxW)/2,y=cy-boxH/2-rise;
+ const style=$('overlayStyle').value;
+
+ // Background fades and moves with the typography, never flashes.
+ ctx.globalAlpha=blockAlpha;
+ if(style!=='plain'){
+  ctx.fillStyle=style==='dark'?'rgba(40,32,38,.88)':palette.bg;
+  const r=Math.min(24,w*.025);
+  ctx.beginPath();ctx.roundRect(x,y,boxW,boxH,r);ctx.fill();
+ }
+ const baseColor=style==='dark'?'#fffaf7':palette.fg;
+ const useAccent=$('accentMode').value==='first';
+ let wordGlobal=0;
+ lines.forEach((lineWords,i)=>{
+  const yy=cy-(lines.length-1)*lineH/2+i*lineH-rise;
+  let xx=w/2-lineWidths[i]/2;
+  lineWords.forEach((word,j)=>{
+   const wordW=ctx.measureText(word).width;
+   let wordProgress=1;
+   let wordRise=0;
+   if(animation==='word'){
+    const delay=Math.min(.065,.68/Math.max(1,words.length));
+    wordProgress=easeOutCubic((local-wordGlobal*delay)/(.19*speedFactor));
+    wordRise=(1-wordProgress)*fontSize*.48;
+   }
+   const alpha=blockAlpha*wordProgress;
+   ctx.globalAlpha=alpha;
+   const color=(useAccent&&wordGlobal===0)?palette.accent:baseColor;
+   if(style==='plain'){
+    ctx.shadowColor='rgba(0,0,0,.78)';ctx.shadowBlur=12;
+    ctx.lineWidth=fontSize*.12;ctx.strokeStyle='rgba(0,0,0,.48)';
+    ctx.strokeText(word,xx,yy+wordRise);
+   }
+   ctx.fillStyle=color;
+   ctx.fillText(word,xx,yy+wordRise);
+   xx+=wordW+ctx.measureText(' ').width;
+   wordGlobal++;
+  });
+ });
+ ctx.restore();
+}
+['beat1','beat2','beat3','beat4','beat1sec','beat2sec','beat3sec','beat4sec','overlayPosition','overlayStyle','clipDuration'].forEach(id=>$(id).addEventListener('input',updateBeatSummary));
+function updateBeatSummary(){
+ const sum=getBeats().reduce((a,b)=>a+b.sec,0),dur=Number($('clipDuration').value);
+ $('beatSummary').textContent=`Суммарная длительность фраз: ${sum} сек. Длина ролика: ${dur} сек.`+(sum>dur?` Тайминг будет сжат до ${dur} секунд.`:` После последней фразы останется ${Math.max(0,dur-sum).toFixed(1)} сек. видеоряда без надписи.`);
+}
+$('clearBeats').onclick=()=>{[1,2,3].forEach(i=>$('beat'+i).value='');$('beat4').value='Читай описание';updateBeatSummary()};
+updateBeatSummary();
+['visualPreset','overlayFont','overlaySize','overlayWeight','overlayStyle','overlayPosition','motionMode','mirrorMode','accentMode','textAnimation','textAnimationSpeed'].forEach(id=>{const el=$(id);if(el)el.addEventListener('change',()=>updateBeatSummary())});
+async function recordOne(index,total){const duration=Number($('clipDuration').value);let [lo,hi]=$('segment').value==='custom'?[Number($('customSegment').value),Number($('customSegment').value)]:$('segment').value.split(',').map(Number);if(!lo||lo<1||hi>20||hi<lo)throw new Error('Проверь длину фрагмента.');let chosen=chooseSources(index);if(!chosen.length)throw new Error('Нет исходников.');const ratio=$('ratio').value.split(':').map(Number);const q=Number($('quality').value);const w=ratio[0]===ratio[1]?q:(ratio[0]>ratio[1]?Math.round(q*ratio[0]/ratio[1]):q);const h=ratio[0]===ratio[1]?q:(ratio[0]>ratio[1]?q:Math.round(q*ratio[1]/ratio[0]));const canvas=document.createElement('canvas');canvas.width=Math.round(w);canvas.height=Math.round(h);const ctx=canvas.getContext('2d',{alpha:false});const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=chosen[0].url;await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=()=>rej(new Error('Не загрузился исходник'))});const stream=canvas.captureStream(25);
+let audioContext=null,audioSource=null,audioDestination=null;
+if($('musicEnabled').checked){
+ if(!selectedMusicFile)throw new Error('Музыка включена, но аудиофайл не выбран. Выбери файл или отключи музыку.');
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx)throw new Error('Этот браузер не поддерживает добавление фоновой музыки. Отключи музыку и добавь её в Instagram или TikTok.');
+ audioContext=new AudioCtx();
+ await audioContext.resume();
+ const audioBytes=await selectedMusicFile.arrayBuffer();
+ const audioBuffer=await audioContext.decodeAudioData(audioBytes.slice(0));
+ audioSource=audioContext.createBufferSource();
+ audioSource.buffer=audioBuffer;
+ audioSource.loop=true;
+ const gain=audioContext.createGain();
+ gain.gain.value=Number($('musicVolume').value)/100;
+ audioDestination=audioContext.createMediaStreamDestination();
+ audioSource.connect(gain);gain.connect(audioDestination);
+ audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
+}
+let mime=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw new Error('Браузер не поддерживает запись видео через MediaRecorder.');const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:q===1080?5000000:2500000});const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};const stopped=new Promise((res,rej)=>{recorder.onstop=res;recorder.onerror=()=>rej(new Error('Ошибка записи'))});recorder.start(500);if(audioSource)audioSource.start(0);
+let elapsed=0,part=0,mirroredParts=0;if(contentItems[index]){
+ const it=contentItems[index];
+ $('beat1').value=it.hook||'';
+ $('beat2').value=it.beat2||'';
+ $('beat3').value=it.beat3||'';
+ $('beat4').value='Читай описание';
+ updateBeatSummary();
+ }
+ const timeline=fitBeats(getBeats(),duration);try{while(elapsed<duration-.02){const src=chosen[part%chosen.length];if(v.src!==src.url){v.pause();v.src=src.url;await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=()=>rej(new Error('Не загрузился фрагмент'))})}const segLen=Math.min(duration-elapsed,lo+Math.random()*(hi-lo));const actual=Math.min(segLen,Math.max(.5,src.duration-.1));const mirrorMode=$('mirrorMode').value;const mirrorPart=mirrorMode==='all'||(mirrorMode==='half'&&Math.random()<.5)||(mirrorMode==='random'&&Math.random()<.45);if(mirrorPart)mirroredParts++;
+ const motion=$('motionMode').value;const zoom=motion==='off'?1:(motion==='dynamic'?1.08+Math.random()*.18:1.02+Math.random()*.09);const panX=motion==='off'?0:(Math.random()*1.2-.6);const panY=motion==='off'?0:(Math.random()*1.2-.6);
+ const range=await segmentRange(src,actual,v);await seek(v,range.start);await v.play();const endAt=performance.now()+actual*1000;while(performance.now()<endAt){if(v.currentTime>=range.end-.04){v.pause();break}ctx.fillStyle='#18151a';ctx.fillRect(0,0,canvas.width,canvas.height);if(v.readyState>=2)drawCover(ctx,v,canvas.width,canvas.height,mirrorPart,zoom,panX,panY);drawOverlay(ctx,canvas,elapsed+(performance.now()-(endAt-actual*1000))/1000,timeline);await new Promise(r=>requestAnimationFrame(r));}v.pause();elapsed+=actual;part++;$('status').textContent=`Ролик ${index+1}/${total}: фрагмент ${part} · ${Math.min(duration,elapsed).toFixed(1)} из ${duration} сек.`;} }finally{v.pause();recorder.stop();await stopped;stream.getTracks().forEach(t=>t.stop());if(audioSource){try{audioSource.stop()}catch(e){}}if(audioContext){try{await audioContext.close()}catch(e){}}v.remove()}const blob=new Blob(chunks,{type:mime});if(!blob.size)throw new Error('Получился пустой файл.');return {blob,mime,duration,name:`olya_clip_${String(index+1).padStart(2,'0')}.${mime.includes('mp4')?'mp4':'webm'}`,caption:contentItems[index]?.description||'',hook:contentItems[index]?.hook||'',music:!!$('musicEnabled').checked,musicName:selectedMusicFile?.name||'',sources:chosen.map(s=>s.file.name),stockCredits:chosen.filter(s=>s.source==='Сток').map(s=>({creator:s.creator||'не указан',url:s.sourceUrl||''})),mirroredParts}}
+function chosenStockNames(item){return item.stockCredits||[]}
+
+function zipCrc32(bytes){
+ let crc=0xffffffff;
+ for(let i=0;i<bytes.length;i++){crc^=bytes[i];for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+ return (crc^0xffffffff)>>>0;
+}
+function u16(n){return new Uint8Array([n&255,(n>>>8)&255])}
+function u32(n){return new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255])}
+function joinBytes(parts){const total=parts.reduce((n,p)=>n+p.length,0),out=new Uint8Array(total);let at=0;for(const p of parts){out.set(p,at);at+=p.length}return out}
+async function makeZip(files){
+ const enc=new TextEncoder(),local=[],central=[];let offset=0;
+ for(const file of files){
+  const name=enc.encode(file.name),data=file.data instanceof Uint8Array?file.data:new Uint8Array(await file.data.arrayBuffer());
+  const crc=zipCrc32(data),size=data.length;
+  const header=joinBytes([u32(0x04034b50),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(size),u32(size),u16(name.length),u16(0),name]);
+  local.push(header,data);
+  const dir=joinBytes([u32(0x02014b50),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(size),u32(size),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),name]);
+  central.push(dir);offset+=header.length+size;
+ }
+ const centralBytes=joinBytes(central),localBytes=joinBytes(local);
+ const end=joinBytes([u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(centralBytes.length),u32(localBytes.length),u16(0)]);
+ return new Blob([localBytes,centralBytes,end],{type:'application/zip'});
+}
+async function downloadBatchZip(){
+ if(!outputItems.length)return;
+ const files=[];
+ for(const item of outputItems){
+  files.push({name:'Видео/'+item.name,data:item.blob});
+  const caption=(item.caption||'').trim();
+  if(caption)files.push({name:'Описания/'+item.name.replace(/\.[^.]+$/,'')+'.txt',data:new Blob([caption],{type:'text/plain;charset=utf-8'})});
+  files.push({name:'Описания/'+item.name.replace(/\.[^.]+$/,'')+'_аудио.txt',data:new Blob([item.music?('В ролик добавлена музыка: '+item.musicName):'Ролик экспортирован без музыки. Можно добавить звук в Instagram или TikTok.'],{type:'text/plain;charset=utf-8'})});
+  const credits=(item.stockCredits||[]).map(x=>`${x.creator||'Автор не указан'} — ${x.url||'ссылка не сохранена'}`).join('\n');
+  if(credits)files.push({name:'Источники/'+item.name.replace(/\.[^.]+$/,'')+'_источники.txt',data:new Blob([credits],{type:'text/plain;charset=utf-8'})});
+ }
+ const btn=$('downloadAll');btn.disabled=true;btn.textContent='Готовлю архив…';
+ try{
+  const zip=await makeZip(files);const url=URL.createObjectURL(zip);const a=document.createElement('a');a.href=url;a.download='olya_content_factory_batch.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  btn.textContent='Архив скачан ✓';
+ }catch(e){$('status').textContent='Не удалось собрать архив: '+e.message;btn.textContent='Повторить скачивание'}
+ btn.disabled=false;
+}
+$('downloadAll').addEventListener('click',downloadBatchZip);
+
+function addOutput(item){const url=URL.createObjectURL(item.blob);outputs.push(url);outputItems.push(item);$('downloadAll').disabled=false;$('downloadAll').textContent='Скачать все видео и тексты ZIP';const card=document.createElement('div');card.className='out';const video=document.createElement('video');video.controls=true;video.playsInline=true;video.src=url;const link=document.createElement('a');link.href=url;link.download=item.name;link.textContent='Скачать '+item.name;const sm=document.createElement('small');sm.style.color='var(--muted)';const stockSources=chosenStockNames(item);sm.textContent=item.sources.length+' исходн. · '+item.duration+' сек. · '+(item.music?'музыка: '+item.musicName:'без музыки')+' · '+(item.blob.size/1048576).toFixed(1)+' МБ'+(stockSources.length?' · есть стоковые кадры — сохрани данные об авторе/источнике':'');card.append(video,link,sm);{const capTitle=document.createElement('h4');capTitle.textContent='ТЕКСТ ПОД ВИДЕО — ОПИСАНИЕ ДЛЯ ПУБЛИКАЦИИ';capTitle.style.color='#9a526f';const cap=document.createElement('textarea');cap.value=item.caption||'Описание для этого ролика не сформировано — проверь сценарий перед публикацией.';cap.readOnly=true;cap.style.width='100%';cap.style.minHeight='150px';cap.style.background='#fffafd';cap.style.border='2px solid #e8bfd0';cap.setAttribute('aria-label','Описание публикации для '+item.name);const copy=document.createElement('button');copy.className='secondary';copy.textContent='Скопировать описание';copy.disabled=!item.caption;copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(item.caption);copy.textContent='Скопировано ✓'}catch(e){cap.select();document.execCommand('copy');copy.textContent='Скопировано ✓'}});card.append(capTitle,cap,copy)}if(stockSources.length){const credits=document.createElement('small');credits.style.display='block';credits.style.marginTop='6px';credits.textContent='Стоковые источники: '+stockSources.map(x=>x.creator).join(', ');card.append(credits);stockSources.forEach(x=>{if(x.url){const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Страница источника';a.style.fontSize='12px';card.append(a)}})}$('outputs').append(card)}
+
+async function autoPrepareHybridSources(total){
+ const mode=$('sourceMode')?.value||'mixed';
+ if(mode==='own')return {added:0,failed:0,skipped:true};
+ if(!contentItems.length)return {added:0,failed:0};
+ const existing=new Set(sources.filter(s=>s.source==='Сток').map(s=>s.file?.name||''));
+ let added=0,failed=0;
+ const limit=Math.min(total,contentItems.length);
+ for(let i=0;i<limit;i++){
+  const idea=contentItems[i];
+  const q=stockQueryForIdea(idea);
+  $('status').textContent=`Подбираю видеоматериал ${i+1}/${limit}: ${q}`;
+  try{
+   const res=await fetch(`/api/stock?q=${encodeURIComponent(q)}&orientation=vertical`);
+   if(!res.ok)throw new Error('Поиск стоков недоступен');
+   const data=await res.json();
+   const hit=(data.hits||[])
+    .filter(x=>x.downloadUrl && Number(x.duration)>=4 && !existing.has(`pixabay-${x.id}.mp4`))
+    .sort((a,b)=>(b.relevanceScore||0)-(a.relevanceScore||0))[0];
+   if(!hit)continue;
+   const fileRes=await fetch(`/api/stock-file?url=${encodeURIComponent(hit.downloadUrl)}`);
+   if(!fileRes.ok)throw new Error('Не удалось загрузить сток');
+   const blob=await fileRes.blob();
+   const file=new File([blob],`pixabay-${hit.id}.mp4`,{type:'video/mp4'});
+   const v=await makeVideo(file);
+   sources.push({file,url:v.src,duration:v.duration,source:'Сток',sourceUrl:hit.pageUrl,creator:hit.user,matchedQuery:q,matchedIdea:idea.hook,matchedIndex:i,relevanceScore:hit.relevanceScore||0,tags:hit.tags||''});
+   v.remove();existing.add(file.name);added++;
+   renderList();
+  }catch(err){failed++;console.warn('Автоподбор стока:',err.message)}
+ }
+ return {added,failed};
+}
+
+$('start').onclick=async()=>{
+ outputs.forEach(u=>URL.revokeObjectURL(u));outputs=[];outputItems=[];$('outputs').innerHTML='';$('downloadAll').disabled=true;$('downloadAll').textContent='Скачать все видео и тексты ZIP';
+ if(busy)return;
+ generateContent();
+ $('contentStudio').scrollIntoView({behavior:'smooth',block:'start'});
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){$('status').textContent='В этом браузере нет нужной поддержки записи. Попробуй актуальный Safari или Chrome.';return}
+ busy=true;$('start').disabled=true;$('outputs').innerHTML='';outputs.forEach(URL.revokeObjectURL);outputs=[];
+ const total=Math.min(Number($('count').value),contentItems.length||Number($('count').value));
+ let good=0,failed=0,stockAdded=0,stockFailed=0;
+ try{
+  $('status').textContent='Готовлю сценарии и подбираю видеоматериал…';
+  const prep=await autoPrepareHybridSources(total);stockAdded=prep.added;stockFailed=prep.failed;
+  if(!sources.length){throw new Error('Сначала добавь хотя бы одно исходное видео из галереи. Режим собственных видео работает без внешних сервисов.');}
+  for(let i=0;i<total;i++){
+   try{
+    $('status').textContent=`Создаю видео ${i+1} из ${total}…`;
+    const item=await recordOne(i,total);addOutput(item);good++;$('bar').style.width=((i+1)/total*100)+'%';
+   }catch(err){failed++;$('status').textContent=`Ролик ${i+1}: ${err.message} Продолжаю партию…`;await new Promise(r=>setTimeout(r,350))}
+  }
+  $('status').textContent=`Готово. Успешно: ${good} из ${total}. Ошибок: ${failed}. Автоматически добавлено стоковых видео: ${stockAdded}${stockFailed?`; не удалось подобрать по запросам: ${stockFailed}`:''}. Стоковые фрагменты отобраны по совпадению поисковых тегов и длительности. Всю партию можно скачать одной ZIP-папкой или сохранить ролики по отдельности.`;
+ }catch(err){$('status').textContent=err.message}
+ finally{busy=false;$('start').disabled=false;}
+};
+
+
+// Автосохранение пользовательских настроек на устройстве (без отправки данных на сервер).
+(function persistFactorySettings(){
+ const ids=['sourceMode','stockProvider','files','beat1','beat2','beat3','beat4','beat1sec','beat2sec','beat3sec','beat4sec','overlayPosition','overlayStyle','visualPreset','overlayFont','accentMode','textAnimation','textAnimationSpeed','overlaySize','overlayWeight','topic','goal','hookStyle','audience','offer','cta','tone','count','clipDuration','segment','customSegment','mix','motionMode','mirrorMode','ratio','quality','musicEnabled','musicVolume'];
+ const key='olya-content-factory-settings-v030';
+ try{const saved=JSON.parse(localStorage.getItem(key)||'{}');ids.forEach(id=>{const el=$(id);if(!el||id==='files')return;if(saved[id]!==undefined){if(el.type==='checkbox')el.checked=!!saved[id];else el.value=saved[id];}})}catch(e){}
+ const save=()=>{const data={};ids.forEach(id=>{const el=$(id);if(el&&id!=='files')data[id]=el.type==='checkbox'?el.checked:el.value});try{localStorage.setItem(key,JSON.stringify(data))}catch(e){}};
+ ids.forEach(id=>{const el=$(id);if(el){el.addEventListener('change',save);el.addEventListener('input',save)}});
+})();
+
+// Контент-движок v0.33: охватная библиотека жизненных тем + отдельная продающая линия.
+// Никакой инфографики, маркетплейсов, нейросетей или монтажа как темы контента.
+const contentItems = [];
+const reachIdeas = [
+{key:'motherhood',name:'Материнство и нагрузка',hook:'Почему маме так сложно просто спокойно выпить горячий чай?',b2:'Потому что даже пять свободных минут часто превращаются в список чужих просьб.',b3:'И дело не в том, что мама плохо планирует время. На ней слишком много незаметных задач.',caption:'Есть дела, которые никто не записывает в ежедневник: помнить, что закончилось дома, кому что нужно, что купить, куда отвести и о чём не забыть.\n\nПоэтому фраза «ты же весь день дома» иногда звучит особенно обидно. Дом — это тоже работа, только у неё редко бывает конец смены.\n\nА у вас получается находить время только для себя — или это всегда по остаточному принципу?',cta:'Расскажи в комментариях: что у тебя чаще всего крадёт свободное время?'},
+{key:'mental-load',name:'Невидимая нагрузка',hook:'Почему женщина устаёт даже в тот день, когда почти никуда не выходила?',b2:'Потому что усталость — это не только физические дела.',b3:'Постоянно помнить, планировать и держать всё в голове тоже выматывает.',caption:'Иногда за день можно почти не присесть, хотя со стороны кажется, что ничего особенного не произошло.\n\nНо список дел в голове не выключается: продукты, счета, дети, звонки, планы, бытовые мелочи. И всё это требует внимания.\n\nНевидимая нагрузка тоже настоящая. Какое дело окружающие чаще всего не замечают, хотя оно отнимает у тебя силы?',cta:'Напиши своё — возможно, многие узнают себя.'},
+{key:'time',name:'Нехватка времени',hook:'У тебя тоже бывает: весь день занята, а к вечеру непонятно, что сделала для себя?',b2:'День заполняют срочные дела, просьбы и мелочи.',b3:'А то, что важно лично тебе, снова переносится на завтра.',caption:'Это знакомое ощущение: с утра уже что-то нужно, потом ещё одно дело, потом «быстренько» решить вопрос — и день закончился.\n\nПопробуй хотя бы одну небольшую задачу для себя ставить в календарь так же серьёзно, как остальные дела. Не когда-нибудь, а в конкретное время.\n\nЧто ты давно откладываешь именно для себя?',cta:'Поделись в комментариях. Может, пора перестать переносить это на потом.'},
+{key:'money',name:'Личные деньги',hook:'Почему иметь свои деньги — это не только про покупки?',b2:'Это ещё и про спокойствие, выбор и возможность принимать решения.',b3:'Даже небольшая финансовая самостоятельность может ощущаться очень по-разному.',caption:'Личные деньги для многих женщин — не про дорогие сумки и спонтанные покупки. Это возможность не объяснять каждую мелочь, участвовать в семейных решениях и чувствовать опору.\n\nПри этом у каждой семьи свои обстоятельства и договорённости.\n\nА для тебя что важнее всего в финансовой самостоятельности?',cta:'Напиши своё мнение — интересно сравнить ответы.'},
+{key:'relationship',name:'Отношения и быт',hook:'Почему фраза «надо было просто попросить» иногда бесит сильнее самой проблемы?',b2:'Потому что просьба тоже требует заметить, что именно нужно сделать.',b3:'Когда один человек постоянно руководит бытовыми задачами, это отдельная нагрузка.',caption:'Быт — это не только помыть посуду или вынести мусор. Это ещё заметить, что заканчивается, спланировать покупки, вспомнить про записи и распределить дела.\n\nПоэтому многим важно не просто «помочь по просьбе», а разделить ответственность.\n\nКак у вас дома: обязанности распределены или один человек всё держит в голове?',cta:'Можно спорить, но давайте без нападок — расскажи, как у вас.'},
+{key:'age',name:'Возраст и перемены',hook:'Кто вообще решил, что после 35 уже поздно начинать что-то новое?',b2:'Возраст не отменяет любопытство, желание развиваться и менять привычный уклад.',b3:'Но начинать стоит не с гонки, а с реального интереса и посильного шага.',caption:'В какой-то момент кажется, что все важные решения уже приняты и менять что-то поздно. Но жизнь не заканчивается на одной профессии, одном графике или привычном сценарии.\n\nНе обязательно переворачивать всё с ног на голову. Иногда достаточно разрешить себе попробовать то, что давно откладывала.\n\nЕсть ли у тебя желание, которое ты считаешь «уже поздно» осуществлять?',cta:'Поделись — возможно, твой ответ поддержит кого-то ещё.'},
+{key:'weekend',name:'Отдых и выходные',hook:'Почему после выходных иногда нужен ещё один выходной?',b2:'Потому что выходные часто превращаются в уборку, закупки и решение накопившихся дел.',b3:'Отдых — это не просто отсутствие работы. Это время, когда от тебя ничего не требуют.',caption:'Если два свободных дня уходят на стирку, готовку, уборку и поездки по делам, неудивительно, что в понедельник нет ощущения отдыха.\n\nПопробуй оставить в выходных хотя бы небольшой отрезок без обязательств. Не для пользы, не для продуктивности — просто для себя.\n\nТы умеешь отдыхать без чувства вины?',cta:'Сохрани, если тоже постоянно откладываешь отдых.'},
+{key:'comparison',name:'Сравнение себя с другими',hook:'Листать чужую идеальную жизнь перед сном — сомнительное занятие для самооценки.',b2:'Ты видишь чужие удачные кадры, но сравниваешь их со всей своей реальностью.',b3:'Это сравнение изначально нечестное — и точно не помогает почувствовать себя лучше.',caption:'В ленте у кого-то порядок, путешествия, красивые завтраки и идеальные планы. А у тебя гора белья и список дел на завтра.\n\nНо соцсети показывают выбранные моменты, а не всю жизнь целиком. Не стоит оценивать себя по чужой витрине.\n\nТы замечала, как меняется настроение после долгого просмотра ленты?',cta:'Напиши, что помогает тебе не сравнивать свою жизнь с чужой.'},
+{key:'guilt',name:'Чувство вины',hook:'Почему женщина может чувствовать себя виноватой даже тогда, когда просто отдыхает?',b2:'Потому что вокруг слишком много ожиданий: быть хорошей мамой, женой, сотрудницей и хозяйкой.',b3:'Но невозможно постоянно соответствовать всем ролям без паузы.',caption:'Отдых не нужно заслуживать идеально выполненным списком дел. Ты не обязана сначала переделать всё на свете, чтобы разрешить себе выдохнуть.\n\nУсталость не делает тебя плохой мамой, женой или специалистом. Она просто говорит, что ты человек.\n\nТебе знакомо чувство вины за отдых?',cta:'Если да, напиши «знакомо» — ты не одна.'},
+{key:'small-joy',name:'Маленькие радости',hook:'Взрослая жизнь — это когда покупка нового геля для душа уже маленький праздник?',b2:'Иногда так не хватает простых вещей, которые выбираешь только потому, что нравятся тебе.',b3:'Не потому что нужно семье, а просто потому что хочется.',caption:'С возрастом многие привыкают сначала покупать необходимое всем остальным, а свои маленькие желания откладывать.\n\nНо радость не обязана быть дорогой или грандиозной. Иногда это чашка любимого кофе, прогулка в одиночестве или вещь, которую давно хотелось.\n\nКакая маленькая покупка или мелочь поднимает тебе настроение?',cta:'Давай соберём список маленьких радостей в комментариях.'},
+{key:'boundaries',name:'Личные границы',hook:'Почему слово «нет» иногда даётся сложнее, чем выполнить чужую просьбу?',b2:'Потому что мы боимся обидеть, разочаровать или показаться неудобными.',b3:'Но согласие из чувства вины часто заканчивается раздражением и усталостью.',caption:'Отказать бывает непросто, особенно близким. Кажется, что проще согласиться и сделать самой, чем объяснять.\n\nНо у твоего времени и сил тоже есть предел. Вежливое «сейчас не могу» — не грубость.\n\nТебе легко отказывать или потом долго прокручиваешь разговор в голове?',cta:'Расскажи, какая ситуация с отказом даётся тебе сложнее всего.'},
+{key:'routine',name:'Бытовая рутина',hook:'Почему чистая кухня радует ровно до первого приготовленного ужина?',b2:'Потому что домашние дела постоянно повторяются и редко бывают окончательно закончены.',b3:'Иногда хочется не идеального порядка, а чтобы кто-нибудь просто заметил объём работы.',caption:'Есть домашние дела, которые становятся невидимыми именно потому, что выполняются каждый день. Чистая кухня воспринимается как норма, а не как результат чьего-то времени и усилий.\n\nМожет, стоит чуть снизить планку идеального порядка и честнее делить обязанности.\n\nКакое домашнее дело ты больше всего не любишь повторять снова и снова?',cta:'Пиши — составим честный рейтинг бытовых «любимчиков».'},
+{key:'friendship',name:'Женская дружба',hook:'Почему с подругой иногда нужно не решение проблемы, а фраза «да, это бесит»?',b2:'Не каждый разговор должен превращаться в инструкцию, как правильно жить.',b3:'Иногда человеку важно, чтобы его просто услышали без оценки и советов.',caption:'Когда делишься переживанием, а в ответ получаешь список того, что ты должна была сделать иначе, хочется закрыть тему.\n\nПоддержка не всегда означает согласие. Иногда это возможность выговориться и почувствовать, что тебя поняли.\n\nТы больше любишь советы или чтобы тебя сначала просто выслушали?',cta:'Выбирай: советы или «я тебя понимаю»?'},
+{key:'phone',name:'Телефон и внимание',hook:'Зашла на минуту проверить сообщение. Очнулась через 40 минут. Знакомо?',b2:'Лента устроена так, что за одним роликом легко посмотреть следующий.',b3:'И незаметно время, которое хотела потратить на отдых, исчезает.',caption:'Иногда телефон помогает переключиться, а иногда сам забирает паузу, которую ты хотела себе устроить.\n\nМожно попробовать убрать уведомления на час или не брать телефон в первые минуты после пробуждения. Не ради идеальной дисциплины, а чтобы вернуть себе немного внимания.\n\nНа что у тебя чаще всего незаметно уходит время в телефоне?',cta:'Признавайся, сколько времени сегодня провела в ленте?'},
+{key:'expectations',name:'Чужие ожидания',hook:'Самый утомительный список дел — тот, который составили за тебя другие люди.',b2:'Все знают, что тебе надо успеть, но не всегда спрашивают, чего хочешь ты.',b3:'Чужие ожидания легко перепутать со своими целями.',caption:'Иногда мы годами стараемся соответствовать представлениям окружающих: как выглядеть, работать, воспитывать детей и вести дом.\n\nНо полезно иногда остановиться и спросить себя: а мне самой это действительно важно?\n\nКакое чужое ожидание ты уже перестала пытаться оправдывать?',cta:'Поделись — тема непростая, но очень жизненная.'},
+{key:'change',name:'Страх перемен',hook:'Иногда страшно не начинать сначала. Страшно признать, что старый вариант больше не устраивает.',b2:'Привычное кажется безопасным, даже если давно не приносит радости.',b3:'Перемены не обязаны быть резкими — можно сначала просто изучить варианты.',caption:'Не всегда понятно, чего хочется вместо привычной жизни. Но ощущение, что нынешний формат больше не подходит, уже повод прислушаться к себе.\n\nНе нужно принимать решение за один вечер. Можно собирать информацию, разговаривать с людьми и спокойно оценивать возможности.\n\nТы легко решаешься на перемены или долго всё взвешиваешь?',cta:'Расскажи, ты больше за стабильность или за перемены?'},
+{key:'remote-reality',name:'Работа и личное время',hook:'Работа из дома — это не значит быть доступной для всех 24 часа в сутки.',b2:'Когда дом становится рабочим местом, границы между делами могут размываться.',b3:'Поэтому важны расписание, перерывы и договорённости с близкими.',caption:'Удалённый формат может экономить время на дорогу, но сам по себе не гарантирует свободный график. У разных вакансий и проектов разные условия.\n\nВажно заранее обсуждать часы работы, доступность и обязанности, чтобы работа не занимала всё пространство дома.\n\nКак думаешь, реально ли отделить работу от домашних дел?',cta:'Поделись своим мнением в комментариях.'},
+{key:'remote-myth',name:'Мифы об удалёнке',hook:'Удалённая работа — это не обязательно работа в пижаме с ноутбуком на диване.',b2:'За красивой картинкой стоят конкретные задачи, сроки и ответственность.',b3:'Но формат действительно позволяет работать не из офиса, если сама работа это предусматривает.',caption:'В соцсетях удалёнку часто показывают как бесконечные кофе-паузы. В реальности всё зависит от профессии, работодателя и договорённостей.\n\nЕсть штатная работа, проектная занятость и самостоятельные заказы — у каждого формата свои плюсы и ограничения.\n\nКакой миф об удалёнке ты слышала чаще всего?',cta:'Напиши самый странный миф, который тебе встречался.'}
+];
+const salesIdeas = [
+{key:'remote-start',name:'Знакомство с удалённой работой',hook:'Хочешь разобраться в удалённой работе, но пока даже не понимаешь, с какой стороны подойти?',b2:'Начни не с обещаний заработка, а с понимания форматов и задач.',b3:'Онлайн-обучение может помочь познакомиться с направлениями и освоить базу в удобном темпе.',caption:'Удалённая работа — не одна профессия, а разные форматы занятости: работа в компании, проектные задачи или самостоятельные заказы.\n\nЕсли пока нет ясности, с чего начать, можно сначала познакомиться с направлениями и посмотреть, чему обучают в онлайн-школе. Изучи программу, практику, условия доступа и поддержку. Обучение само по себе не гарантирует трудоустройство или доход.\n\nВажно выбрать не красивое обещание, а понятный путь обучения.',cta:'Если хочешь узнать, какие варианты обучения можно посмотреть, оставь «+» в комментариях.'},
+{key:'remote-beginner',name:'Удалёнка без опыта',hook:'«У меня нет опыта для удалённой работы». А откуда он появится, если никогда не изучать новые задачи?',b2:'Начинают с изучения конкретного направления и практики.',b3:'Важно понимать, чему учат и какие реальные задачи предстоит освоить.',caption:'Отсутствие опыта — не повод заранее ставить на себе крест. Но и обещать, что после одного урока тебя сразу возьмут на работу, было бы нечестно.\n\nСмотри на содержание обучения: какие навыки разбирают, есть ли практические задания, как устроена обратная связь и что нужно для самостоятельной практики.\n\nЕсли хочешь познакомиться с онлайн-обучением, сначала разберись, подходит ли тебе программа.',cta:'Напиши «+», если хочешь узнать подробнее о формате обучения.'},
+{key:'remote-study',name:'Обучение в своём темпе',hook:'Можно ли изучать новое направление, если у тебя работа, дети и свободное время только урывками?',b2:'Это зависит от программы, нагрузки и твоего расписания.',b3:'Перед стартом важно оценить уроки, практику и сколько времени реально потребуется.',caption:'У всех разный ритм жизни. Кому-то удобно заниматься утром, кому-то вечером, а кто-то может выделить только несколько коротких промежутков в неделю.\n\nПоэтому перед выбором обучения посмотри, доступны ли материалы в удобное время, сколько заданий и как можно задавать вопросы. Не стоит обещать себе невозможный график.\n\nХочешь посмотреть, как устроено обучение онлайн?',cta:'Оставь «+» — расскажу, где посмотреть программу и условия.'},
+{key:'remote-choice',name:'Выбор направления',hook:'Не выбирай удалённую профессию только потому, что кто-то показал красивый доход.',b2:'Сначала посмотри на ежедневные задачи и требования.',b3:'Важно, чтобы тебе был интересен сам процесс, а не только картинка результата.',caption:'В удалённой работе есть разные задачи и форматы. Где-то нужно общаться с клиентами, где-то работать с документами, где-то выполнять проектные задания.\n\nСравни содержание работы, необходимые навыки, график и условия. Онлайн-обучение помогает познакомиться с направлением, но выбор и дальнейшая практика остаются за тобой.\n\nЕсли хочешь узнать о вариантах обучения, можно начать с программы и перечня тем.',cta:'Напиши «+», если хочешь получить информацию об обучении.'},
+{key:'remote-honesty',name:'Реалистичный старт',hook:'Если тебе обещают лёгкий заработок из дома без навыков и усилий — остановись и проверь условия.',b2:'У любой работы есть задачи, требования и ответственность.',b3:'Обучение помогает получить знания, но не заменяет практику и поиск работы.',caption:'Тема удалённой работы привлекает многих, и этим пользуются обещания «быстрых денег». Но честный подход начинается с конкретики: что предстоит делать, чему учиться, сколько времени занимает подготовка и какие условия сотрудничества.\n\nВ онлайн-школе можно изучать направления и выполнять практические задания. Перед выбором важно прочитать программу и условия.\n\nЯ за то, чтобы сначала понимать, что именно ты выбираешь.',cta:'Хочешь посмотреть программу обучения? Оставь «+».'},
+{key:'remote-transition',name:'Переход к новому формату',hook:'Не обязательно увольняться с работы, чтобы начать изучать возможности удалённой занятости.',b2:'Можно сначала разобраться в форматах и требованиях.',b3:'А уже потом решить, подходит ли тебе такой вариант и как встроить обучение в жизнь.',caption:'Резкие решения подходят не всем. Если у тебя есть работа и обязательства, можно начать с изучения информации и оценки своего времени.\n\nПосмотри, какие направления существуют, какие задачи выполняют специалисты и что включает обучение. Так решение будет опираться на факты, а не на эмоции после очередного вдохновляющего ролика.\n\nЕсли интересно познакомиться с онлайн-обучением, можно запросить программу.',cta:'Оставь «+» — расскажу, где посмотреть подробности.'}
+];
+const postCTA={befriend:'Подружись со мной! Оставь «+» в комментариях, если хочешь узнать подробности.',info:'Хочешь подробности? Оставь «+» — расскажу, где посмотреть информацию.',question:'А как ты считаешь? Напиши своё мнение в комментариях.',message:'Если хочешь обсудить подробнее, напиши мне в личные сообщения.',save:'Сохрани публикацию, чтобы вернуться к этой мысли позже.'};
+function getTopicProfile(){return null;}
+function makeDescription(item,goal,cta,index){ return item.caption + '\n\n' + item.cta; }
+function makeVideoBeats(item,index,goal){ return {beat2:item.b2,beat3:item.b3,beat4:'Читай описание'}; }
+function generateContent(){
+ const goal=$('goal').value, qty=Math.min(20,Math.max(1,Number($('count').value)||3)), audience=$('audience').value.trim(), tone=$('tone').value;
+ const ratio={3:['reach','reach','sales'],5:['reach','reach','sales','reach','sales'],10:['reach','reach','sales','reach','reach','sales','reach','reach','sales','reach'],15:['reach','reach','sales','reach','reach','sales','reach','reach','sales','reach','reach','sales','reach','reach','reach'],20:['reach','reach','sales','reach','reach','sales','reach','reach','sales','reach','reach','sales','reach','reach','sales','reach','reach','sales','reach','reach']}[qty]||['reach','reach','sales'];
+ const goals=goal==='mixed'?ratio:Array(qty).fill(goal);
+ const used={reach:[],sales:[]}; contentItems.length=0;
+ for(let i=0;i<qty;i++){
+  const g=goals[i%goals.length], bank=g==='reach'?reachIdeas:salesIdeas;
+  let candidates=bank.filter((_,n)=>!used[g].includes(n));
+  if(!candidates.length){used[g]=[];candidates=bank.slice();}
+  const pick=candidates[Math.floor(Math.random()*candidates.length)];
+  const idx=bank.indexOf(pick);used[g].push(idx);
+  contentItems.push({kind:pick.key,topic:pick.name,goal:g,hook:pick.hook,beat2:pick.b2,beat3:pick.b3,beat4:'Читай описание',description:makeDescription(pick,g,'',i),cta:pick.cta,audience,tone});
+ }
+ renderContent();
+}
+function stockQueryForIdea(it){
+ const text=[it.hook,it.beat2,it.beat3].join(' ').toLowerCase();
+ const rules=[
+  [/декрет|мама|реб[её]нок|семь[яи]/,'mother working from home laptop cozy home'],
+  [/компьютер|ноутбук|удал[её]н|онлайн|из дома|подработк|доход|зарплат|работ/,'woman working remotely on laptop at home'],
+  [/обуч|учиться|навык|урок|курс|практик/,'woman studying online course laptop notebook'],
+  [/заказ|клиент|фриланс|проект/,'freelancer working on laptop desk client project'],
+  [/телефон|смартфон|контент|видео|соцсет|монтаж/,'woman creating social media content smartphone filming']
+ ];
+ for(const [re,q] of rules)if(re.test(text))return q;
+ return 'woman working on laptop at home natural lifestyle vertical video';
+}
+function renderContent(){
+ const root=$('textResults');root.innerHTML='';
+ contentItems.forEach((it,i)=>{
+  const card=document.createElement('div');card.className='result';
+  const h=document.createElement('h3');h.textContent=`Ролик ${String(i+1).padStart(2,'0')} · ${it.topic}`;
+  const meta=document.createElement('div');meta.innerHTML=`<span class="pill">${it.goal==='reach'?'Охваты':'Продажи'}</span><span class="pill">${it.kind}</span>`;
+  const hookLabel=document.createElement('label');hookLabel.textContent='Хук / первая надпись на видео';
+  const hook=document.createElement('textarea');hook.value=it.hook;
+  const beat2Label=document.createElement('label');beat2Label.textContent='2. Основная мысль — на видео';
+  const beat2=document.createElement('textarea');beat2.value=it.beat2;
+  const beat3Label=document.createElement('label');beat3Label.textContent='3. Развитие / польза — на видео';
+  const beat3=document.createElement('textarea');beat3.value=it.beat3;
+  const endLabel=document.createElement('label');endLabel.textContent='4. Финальная надпись на видео';
+  const endLine=document.createElement('div');endLine.className='note';endLine.textContent='Читай описание';
+  const descLabel=document.createElement('label');descLabel.className='description-label';descLabel.textContent='ТЕКСТ ПОД ВИДЕО — ГОТОВОЕ ОПИСАНИЕ ДЛЯ ПУБЛИКАЦИИ';
+  const descHelp=document.createElement('div');descHelp.className='desc-help';descHelp.textContent='Это отдельный текст для подписи к ролику. Он не накладывается на видео. Его можно отредактировать и скопировать.';
+  const desc=document.createElement('textarea');desc.value=it.description;desc.style.minHeight='190px';desc.style.background='#fffafd';desc.style.border='2px solid #e8bfd0';desc.style.padding='12px';
+  hook.addEventListener('input',()=>it.hook=hook.value);
+  beat2.addEventListener('input',()=>it.beat2=beat2.value);
+  beat3.addEventListener('input',()=>it.beat3=beat3.value);
+  desc.addEventListener('input',()=>it.description=desc.value);
+  const useBtn=document.createElement('button');useBtn.className='secondary';useBtn.textContent='Перенести сценарий в монтаж';
+  useBtn.addEventListener('click',()=>{
+   $('beat1').value=it.hook;
+   $('beat2').value=it.beat2;
+   $('beat3').value=it.beat3;
+   $('beat4').value='Читай описание';
+   $('checkText').value=[it.hook,it.description].filter(Boolean).join('\\n\\n');
+   updateBeatSummary();
+   $('status').textContent='Готовый сценарий перенесён: три смысловых блока на видео, «Читай описание» в финале, CTA — только в описании публикации.';
+   $('storyboard').scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  const stockBtn=document.createElement('button');stockBtn.className='secondary';stockBtn.textContent='Подобрать сток под эту идею';stockBtn.style.marginTop='8px';stockBtn.addEventListener('click',()=>{$('stockQuery').value=stockQueryForIdea(it);$('stockOrientation').value='vertical';$('stockSearch').scrollIntoView({behavior:'smooth',block:'start'});$('stockStatus').textContent='Запрос подготовлен по смыслу сценария. Нажми «Найти стоковые видео», чтобы просмотреть варианты.'});card.append(h,meta,hookLabel,hook,beat2Label,beat2,beat3Label,beat3,endLabel,endLine,descLabel,descHelp,desc,useBtn,stockBtn);root.append(card);
+ });
+}
+function reviewCopy(text){
+ const rules=[
+  {re:/instart|инстарт/ig,level:'bad',msg:'Название стороннего проекта запрещено для публичных материалов по твоему правилу. Удали его из хука, видео, подписи, описания и хештегов. «Онлайн-школа» разрешена, если описание достоверно.'},
+  {re:/гарантир(ую|ованный|ованно|ует)|100\s*%\s*(доход|заработ|результат)|точно заработаешь|каждый сможет заработать/ig,level:'bad',msg:'Обещание или гарантия результата. Удали гарантию; опиши обучение, навыки и условия без обещания дохода.'},
+  {re:/без усилий|ничего не делая|лёгкие деньги|быстрые деньги|пассивный доход каждому|деньги за пару минут/ig,level:'bad',msg:'Формулировка создаёт впечатление лёгкого или гарантированного заработка. Перепиши реалистично.'},
+  {re:/заработ(ок|ать|аешь|аете).{0,35}\\d[\\d\s]*(₽|руб|тысяч|к\b)|\\d[\\d\s]*(₽|руб|тысяч|к\b).{0,35}заработ/ig,level:'warn',msg:'Указана сумма дохода. Нужны подтверждение, контекст, период и отсутствие обещания такого же результата другим.'},
+  {re:/последний шанс|только сегодня|мест осталось|успей сейчас|срочно пиши/ig,level:'warn',msg:'Проверь, соответствует ли срочность реальным условиям. Не создавай искусственный дефицит.'},
+  {re:/пиши\s*\\+.{0,30}(получи|заработ|доход)|комментируй.{0,20}(деньги|заработ)/ig,level:'warn',msg:'Проверь, не выглядит ли призыв как искусственное стимулирование вовлечения. Лучше предложить задать вопрос или запросить подробности.'},
+  {re:/учениц[аеы].{0,60}(заработ|получил|доход|₽|руб)/ig,level:'warn',msg:'История ученицы: проверь подлинность, согласие на публикацию, контекст результата и подтверждение цифр.'},
+  {re:/100\s*%|навсегда|без риска|гарантия/ig,level:'warn',msg:'Абсолютные формулировки часто вводят в заблуждение. Уточни условия или убери их.'}
+ ];
+ let findings=[];
+ rules.forEach(r=>{r.re.lastIndex=0;let m;while((m=r.re.exec(text))!==null){findings.push({level:r.level,msg:r.msg,match:m[0]});if(!r.re.global)break}});
+ const odd=/[а-яё][^\s]{0,3}[\*_*~][^\s]{0,3}[а-яё]|[а-яё]\s+[а-яё]{1,3}\s+[а-яё]/ig;
+ if(odd.test(text))findings.push({level:'warn',msg:'Похоже, слово искусственно разделено символами или пробелами. Пиши естественно и не пытайся обходить модерацию.'});
+ return findings;
+}
+$('runCheck').addEventListener('click',()=>{
+ const text=$('checkText').value.trim(),root=$('checkResults');root.innerHTML='';
+ if(!text){root.textContent='Сначала вставь текст для проверки.';return}
+ const found=reviewCopy(text);
+ if(!found.length){const d=document.createElement('div');d.className='checkline';d.textContent='Явных совпадений с типичными рискованными формулировками не найдено. Это не означает гарантированное одобрение платформой — проверь достоверность фактов и контекст.';root.append(d);return}
+ const summary=document.createElement('div');summary.textContent=`Найдено замечаний: ${found.length}. Исправь спорные места и проверь текст повторно.`;root.append(summary);
+ found.forEach(f=>{const d=document.createElement('div');d.className='checkline '+f.level;d.textContent=`${f.level==='bad'?'Высокий риск':'Проверь'} — «${f.match}». ${f.msg}`;root.append(d)});
+});
+
+
+// Сток stock search: API key stays server-side in Cloudflare Pages environment variables.
+const stockBtn=$('stockSearchBtn');
+if(stockBtn){
+ stockBtn.addEventListener('click', async ()=>{
+  const q=$('stockQuery').value.trim();
+  const root=$('stockResults'), status=$('stockStatus');
+  if(!q){status.textContent='Введи тему поиска.';return}
+  stockBtn.disabled=true;root.innerHTML='';status.textContent='Ищем подходящие видео…';
+  try{
+   const orientation=$('stockOrientation').value;
+   const res=await fetch(`/api/stock?q=${encodeURIComponent(q)}&orientation=${encodeURIComponent(orientation)}`);
+   const data=await res.json();
+   if(!res.ok)throw new Error(data.error||'Не удалось выполнить поиск');
+   if(!data.hits||!data.hits.length){status.textContent='По этому запросу видео не найдены. Попробуй другие слова или английский запрос.';return}
+   status.textContent=`Найдено видео: ${data.hits.length}. Выбери подходящие фрагменты.`;
+   data.hits.forEach(hit=>{
+    const card=document.createElement('article');card.className='result';
+    const video=document.createElement('video');video.controls=true;video.muted=true;video.playsInline=true;video.preload='metadata';video.src=hit.previewUrl;video.style.width='100%';video.style.maxHeight='260px';video.style.objectFit='contain';video.style.background='#111';video.style.borderRadius='10px';
+    const title=document.createElement('b');title.textContent=hit.tags||'Видео Сток';
+    const meta=document.createElement('p');meta.className='muted';meta.textContent=`Автор: ${hit.user||'не указан'} · ${hit.width}×${hit.height} · ${Math.round(hit.duration||0)} сек.`;
+    const add=document.createElement('button');add.className='primary';add.textContent='Добавить в монтаж';
+    add.addEventListener('click',async()=>{
+     add.disabled=true;add.textContent='Загружаем…';
+     try{
+      const fileRes=await fetch(`/api/stock-file?url=${encodeURIComponent(hit.downloadUrl)}`);
+      if(!fileRes.ok)throw new Error('Не удалось получить файл. Попробуй другое видео.');
+      const blob=await fileRes.blob();
+      const file=new File([blob],`pixabay-${hit.id}.mp4`,{type:'video/mp4'});
+      const v=await makeVideo(file);
+      if(sources.length>=20)throw new Error('Достигнут лимит 20 исходных видео. Удали один файл и повтори.');
+      sources.push({file,url:v.src,duration:v.duration,source:'Сток',sourceUrl:hit.pageUrl,creator:hit.user});
+      renderList();v.remove();add.textContent='Добавлено ✓';status.textContent='Видео добавлено в общую монтажную библиотеку.';
+     }catch(err){add.disabled=false;add.textContent='Добавить в монтаж';status.textContent=err.message}
+    });
+    const source=document.createElement('a');source.href=hit.pageUrl;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Открыть страницу автора и источник';source.style.display='inline-block';source.style.marginTop='8px';
+    card.append(video,title,meta,add,source);root.append(card);
+   });
+  }catch(err){status.textContent=err.message||'Ошибка поиска. Проверь подключение API.'}
+  finally{stockBtn.disabled=false}
+ });
+}
+
+</script></body></html>
